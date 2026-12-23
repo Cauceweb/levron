@@ -1,5 +1,5 @@
 /* Guarda la web para que abra al instante y funcione con mala señal. */
-const CACHE = "levron-v3";
+const CACHE = "levron-v4";
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(["./", "index.html", "assets/js/pedido.js", "assets/js/efectos.js", "assets/js/torre.js", "assets/img/logo.webp", "assets/img/bajonera.webp"]).catch(() => {}))); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {

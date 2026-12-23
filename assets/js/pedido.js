@@ -196,7 +196,7 @@
     html += '<fieldset class="p-grupo"><legend>¿Cómo pagás?</legend><div class="p-seg">' +
       '<label><input type="radio" name="p-pago" value="efectivo"' + (entrega.pago === "efectivo" ? " checked" : "") + "><span>Efectivo</span></label>" +
       '<label><input type="radio" name="p-pago" value="transferencia"' + (entrega.pago === "transferencia" ? " checked" : "") + "><span>Transferencia</span></label></div>" +
-      (entrega.pago === "efectivo" ? '<div class="p-campo p-campo-fila"><label for="p-con">¿Con cuánto pagás?</label><input id="p-con" inputmode="numeric" value="' + esc(entrega.conCuanto) + '" placeholder="Ej.: 20000"><output class="p-vuelto p-num" id="p-vuelto"></output></div>' : '<p class="p-ayuda">Te pasamos el alias por WhatsApp.</p>') + "</fieldset>";
+      (entrega.pago === "efectivo" ? '<div class="p-campo"><label for="p-con">¿Con cuánto pagás?</label><input id="p-con" inputmode="numeric" value="' + esc(entrega.conCuanto) + '" placeholder="Ej.: 20000"></div>' : '<p class="p-ayuda">Te pasamos el alias por WhatsApp.</p>') + "</fieldset>";
     html += '<div class="p-campo p-campo-fila"><label for="p-pers">¿Dividen la cuenta?</label><div class="p-cant p-cant-chica"><button type="button" data-pers="-1" aria-label="Una persona menos">−</button><output id="p-pers-n">' + entrega.personas + '</output><button type="button" data-pers="1" aria-label="Una persona más">+</button></div><output class="p-num p-cada" id="p-cada"></output></div>';
     html += '<div class="p-campo"><label for="p-nota">Algo más <span>(opcional)</span></label><textarea id="p-nota" rows="2" placeholder="Ej.: tocar timbre, sin servilletas">' + esc(entrega.nota) + "</textarea></div></section>";
     // totales
@@ -211,16 +211,9 @@
     cuerpo.innerHTML = html;
     var totNuevo = $("[data-flip]", cuerpo); if (totNuevo && totAnt) { totNuevo.setAttribute("data-txt", totAnt); flip(totNuevo, money(total())); }
     cuerpo.scrollTop = scroll;
-    calcularVuelto(); calcularCada();
+    calcularCada();
   }
-  function calcularVuelto() {
-    var o = $("#p-vuelto"); if (!o) return;
-    var con = parseInt(String(entrega.conCuanto).replace(/\D/g, ""), 10), t = total();
-    if (!con) { o.textContent = ""; return; }
-    var conEnvio = entrega.modo === "delivery";
-    o.textContent = con < t ? "No alcanza: faltan " + money(t - con) : con === t ? (conEnvio ? "Falta el envío" : "Justo") : "Vuelto " + money(con - t) + (conEnvio ? " menos el envío" : "");
-    o.classList.toggle("p-mal", con < t || (conEnvio && con === t));
-  }
+  /* "¿Con cuánto pagás?" acepta cualquier monto, sin avisos: el envío lo arregla el local por WhatsApp */
   function calcularCada() {
     var o = $("#p-cada"); if (!o) return;
     o.textContent = entrega.personas > 1 ? money(Math.ceil(total() / entrega.personas / 10) * 10) + " c/u" + (entrega.modo === "delivery" ? " + envío" : "") : "";
@@ -249,7 +242,6 @@
     drawer.addEventListener("input", function (e) {
       var t = e.target, map = { "p-nombre": "nombre", "p-dir": "dir", "p-ref": "ref", "p-nota": "nota", "p-con": "conCuanto" };
       if (map[t.id]) { entrega[map[t.id]] = t.value; save("entrega", entrega); }
-      if (t.id === "p-con") calcularVuelto();
       if (t.classList.contains("is-invalid") && t.value.trim()) { t.classList.remove("is-invalid"); var er = t.parentNode.querySelector(".p-error"); if (er) er.hidden = true; }
     });
   }
@@ -282,7 +274,7 @@
     if (entrega.modo === "delivery" && entrega.dir.trim()) out.push("Dirección: " + entrega.dir.trim() + (entrega.ref.trim() ? " (" + entrega.ref.trim() + ")" : ""));
     var con = parseInt(String(entrega.conCuanto).replace(/\D/g, ""), 10);
     var delivery = entrega.modo === "delivery";
-    out.push("Pago: " + (entrega.pago === "transferencia" ? "Transferencia" : "Efectivo" + (con && delivery ? " (pago con " + money(con) + ")" : con && con > total() ? " (pago con " + money(con) + ", vuelto " + money(con - total()) + ")" : con === total() ? " (justo)" : "")));
+    out.push("Pago: " + (entrega.pago === "transferencia" ? "Transferencia" : "Efectivo" + (con ? " (pago con " + money(con) + ")" : "")));
     if (entrega.personas > 1) out.push("Somos " + entrega.personas + ": " + money(Math.ceil(total() / entrega.personas / 10) * 10) + " cada uno" + (delivery ? " + envío" : ""));
     if (entrega.nota.trim()) out.push("Nota: " + entrega.nota.trim());
     out.push("");
